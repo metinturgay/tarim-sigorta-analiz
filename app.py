@@ -59,14 +59,87 @@ with tab1:
         st.dataframe(df_tech.style.format("{:,.2f} TL"), use_container_width=True)
 
 # -----------------------------------------------------------------------------
-# SEKME 2: ÜRETİCİ EKONOMİSİ (YENİLENMİŞ EKONOMİST MANTIĞI)
+# SEKME 2: ÜRETİCİ EKONOMİSİ (YENİLENMİŞ - CSS İLE ZENGİNLEŞTİRİLMİŞ)
 # -----------------------------------------------------------------------------
 with tab2:
-    st.header("🛡️ Üretici Risk Yönetimi ve Fayda Analizi")
+    # --- CSS TASARIMI ---
     st.markdown("""
-    Bir ekonomist gözüyle: **"Bugün ödeyeceğim küçük primler, gelecekteki büyük bir yıkımı engellemek için finansal olarak mantıklı mı?"**
-    sorusuna cevap arıyoruz. Burada paranın zaman değeri ve fırsat maliyeti dikkate alınmıştır.
-    """)
+    <style>
+    .info-box {
+        padding: 20px;
+        background-color: #f8f9fa;
+        border-left: 6px solid #2E86C1;
+        border-radius: 5px;
+        margin-bottom: 25px;
+        box-shadow: 2px 2px 10px rgba(0,0,0,0.05);
+    }
+    .info-title {
+        color: #2E86C1;
+        font-weight: bold;
+        font-size: 1.2em;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+    }
+    .comparison-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+    .comparison-table th {
+        text-align: left;
+        color: #555;
+        border-bottom: 2px solid #ddd;
+        padding: 8px;
+    }
+    .comparison-table td {
+        padding: 8px;
+        border-bottom: 1px solid #eee;
+        color: #333;
+    }
+    .highlight {
+        font-weight: bold;
+        color: #E74C3C;
+    }
+    </style>
+    
+    <div class="info-box">
+        <div class="info-title">🧐 NEDEN BU MODELİ KULLANMALIYIM?</div>
+        <p>
+            Bu sekme, sadece <em>"matematiksel toplama"</em> yapmaz; bir ekonomist gözüyle 
+            <strong>paranın zaman değerini</strong> ve <strong>vazgeçilen getiriyi</strong> analiz eder.
+        </p>
+        <table class="comparison-table">
+            <tr>
+                <th>ÖZELLİK</th>
+                <th>TEMEL MODEL (Sekme 1)</th>
+                <th>EKONOMİK MODEL (Buradasınız)</th>
+            </tr>
+            <tr>
+                <td><strong>Bakış Açısı</strong></td>
+                <td>Sigorta Şirketi / Aktüer</td>
+                <td><strong>Çiftçi / Yatırımcı</strong></td>
+            </tr>
+            <tr>
+                <td><strong>Maliyet Hesabı</strong></td>
+                <td>Sadece Primlerin Toplamı</td>
+                <td><strong>Fırsat Maliyeti</strong> (Primi altına/faize koysaydım ne olurdu?)</td>
+            </tr>
+            <tr>
+                <td><strong>Para Değeri</strong></td>
+                <td>Statik Hesap</td>
+                <td><strong>Reel Değer</strong> (Enflasyon ve Getiri Farkı)</td>
+            </tr>
+             <tr>
+                <td><strong>Sonuç</strong></td>
+                <td>Fon Büyüklüğü</td>
+                <td><strong>Kar/Zarar ve Yatırım Kaldıracı</strong></td>
+            </tr>
+        </table>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    st.header("🛡️ Üretici Risk Yönetimi ve Fayda Analizi")
     st.divider()
 
     col_eco_input, col_eco_graph = st.columns([1, 2])
@@ -80,7 +153,7 @@ with tab2:
         
         st.markdown("---")
         
-        # 2. Ekonomik Ortam (Tek Parametreye İndirgendi)
+        # 2. Ekonomik Ortam
         st.subheader("📈 Ekonomik Beklenti")
         eko_oran = st.slider("Yıllık Değer Artışı (Enflasyon/Faiz) %", 0, 100, 25, 
                              help="Hem ürün fiyatlarının hem de paranın getirisinin yıllık ortalama artış hızı.")
@@ -97,51 +170,23 @@ with tab2:
     growth_factor = 1 + rate
 
     # 1. Sigortalı Olmanın Maliyeti (Fırsat Maliyeti Dahil)
-    # Formül: Her yıl ödenen primin, vade sonuna kadar değerlenmiş hali (Future Value of Annuity Due)
-    # P * ( (1+r)^n - 1 ) / r * (1+r) -> Dönem başı ödemeli varsayımıyla
-    # Basitleştirilmiş: Her yıl ödenen prim, o yıldan analiz sonuna kadar faizlenir.
-    
     cum_insurance_cost = []
-    current_total_cost = 0
-    
-    # Her yıl artan prim (Enflasyonla zamlanır)
+    run_sum = 0
     nominal_premiums = [f_prim * (growth_factor ** (n-1)) for n in years_arr]
     
-    # Kümülatif Fırsat Maliyeti Hesabı
-    # 1. Yıl ödenen para 10. yıla kadar değerlenir.
-    # 2. Yıl ödenen para 10. yıla kadar değerlenir...
-    
-    total_opportunity_cost_final = 0
-    for n, p in zip(years_arr, nominal_premiums):
-        # Bu parayı sigortaya vermeyip %rate ile değerlendirseydik analiz sonunda ne olurdu?
-        years_remaining = analyze_years - n
-        future_val = p * ((1 + rate) ** years_remaining)
-        total_opportunity_cost_final += future_val
-
-    # Grafik için zaman serisi (Basitleştirilmiş kümülatif toplam)
-    # Burada üreticiye "Bugüne kadar cebinden çıkan toplam para (değerlenmiş)" gösterilir.
-    cum_cost_series = []
-    run_sum = 0
     for p in nominal_premiums:
+        # Birikimli maliyet: Önceki bakiye de değerleniyor + yeni prim ekleniyor
         run_sum = (run_sum * growth_factor) + p
-        cum_cost_series.append(run_sum)
+        cum_insurance_cost.append(run_sum)
         
     # 2. Sigortasız Olmanın Maliyeti (Risk Maliyeti)
-    # Hasar bugün 4200 ise, 5 yıl sonra 4200 * (1+r)^5 olacaktır.
-    # Hasarın "Ortalama" bir zamanda gerçekleştiğini varsayalım.
-    
-    # Hasar Maliyetinin Gelecek Değeri (Analiz sonundaki hissi)
-    # Hasar bedeli de enflasyonla artar.
     damage_future_values = [f_hasar * (growth_factor ** (n-1)) for n in years_arr]
     
-    # Risk Maliyeti (Hasar olduğunda cepten çıkan para)
-    # Eğer risk 0 ise maliyet 0. Risk 1 ise, ortalama bir yıldaki hasar bedeli.
     if risk_count > 0:
         avg_damage_cost = np.mean(damage_future_values) * risk_count
     else:
         avg_damage_cost = 0
         
-    # Grafik için Risk Çizgisi (Tek bir hasarın yıllara göre maliyeti)
     risk_trend_line = damage_future_values
 
     # --- GÖRSELLEŞTİRME ---
@@ -153,8 +198,8 @@ with tab2:
         # Alan Grafiği: Kümülatif Sigorta Maliyeti
         fig2.add_trace(go.Scatter(
             x=years_arr, 
-            y=cum_cost_series, 
-            name="Sigorta Maliyeti (Birikimli)",
+            y=cum_insurance_cost, 
+            name="Sigorta Maliyeti (Fırsat Maliyeti Dahil)",
             mode='lines',
             line=dict(color='#2E86C1', width=3),
             fill='tozeroy',
@@ -179,11 +224,9 @@ with tab2:
         )
         st.plotly_chart(fig2, use_container_width=True)
         
-        # --- EKONOMİK ANALİZ KARTLARI ---
-        
-        # Kırılma Noktası Hesabı (Kaçıncı yılda primler hasar bedelini geçer?)
+        # --- SONUÇ KARTLARI ---
         break_even_year = "Yok (Avantajlı)"
-        for i, (cost, dam) in enumerate(zip(cum_cost_series, risk_trend_line)):
+        for i, (cost, dam) in enumerate(zip(cum_insurance_cost, risk_trend_line)):
             if cost > dam:
                 break_even_year = f"{i+1}. Yıl"
                 break
@@ -192,7 +235,7 @@ with tab2:
         
         col_res1, col_res2, col_res3 = st.columns(3)
         
-        # 1. Kaldıraç Oranı (Leverage)
+        # 1. Kaldıraç Oranı
         leverage = f_hasar / f_prim if f_prim > 0 else 0
         col_res1.metric(
             label="Sigorta Kaldıracı", 
@@ -200,10 +243,9 @@ with tab2:
             help="1 TL'lik prim ödemesi ile kaç TL'lik varlığı koruyorsunuz?"
         )
         
-        # 2. Maliyet Kıyaslaması (Analiz Sonu)
-        final_ins_cost = cum_cost_series[-1]
+        # 2. Net Fayda
+        final_ins_cost = cum_insurance_cost[-1]
         final_risk_cost = avg_damage_cost if risk_count > 0 else 0
-        
         advantage = final_risk_cost - final_ins_cost
         
         if risk_count == 0:
@@ -211,27 +253,24 @@ with tab2:
             st.info(f"✅ **Huzur Payı:** {analyze_years} yıl boyunca hiç hasar yaşanmasa bile, bu süre zarfında toplam **{final_ins_cost:,.0f} TL** (değerlenmiş) maliyetle işletmenizin iflas riskini sıfırladınız.")
             
         elif advantage > 0:
-            # Sigorta Karlı
             roi = (advantage / final_ins_cost) * 100
             col_res2.metric("Net Ekonomik Fayda", f"{advantage:,.0f} TL", delta=f"%{roi:.0f} Getiri")
-            col_res3.metric("Kırılma Noktası", break_even_year, help="Hangi yıldan sonra toplam ödenen prim, hasar bedelini geçer?")
+            col_res3.metric("Kırılma Noktası", break_even_year)
             
             st.success(f"""
-            ✅ **EKONOMİK KARAR: SİGORTA YAPTIRILMALI**
+            ✅ **KARAR: SİGORTA MANTIKLI**
             
             * **Analiz:** {analyze_years} yıl içinde **{risk_count} kez** hasar yaşamanız durumunda, sigorta size cebinizden çıkacak paraya göre **% {roi:.0f} tasarruf** sağlıyor.
-            * **Kaldıraç Etkisi:** 1 TL'lik prim ödemesi, {leverage:.0f} TL'lik sermayenizi koruyor. Bu, banka kredisinden veya faiz getirisinden çok daha yüksek bir koruma oranıdır.
-            * **Risk Transferi:** Küçük ve öngörülebilir taksitlerle (Prim), büyük ve yıkıcı bir maliyeti (Hasar) sigorta şirketine transfer ediyorsunuz.
+            * **Kaldıraç Etkisi:** 1 TL'lik prim ödemesi, {leverage:.0f} TL'lik sermayenizi koruyor.
             """)
             
         else:
-            # Sigorta Maliyetli
             col_res2.metric("Net Maliyet Farkı", f"{abs(advantage):,.0f} TL", delta="Negatif", delta_color="inverse")
             col_res3.metric("Kırılma Noktası", break_even_year)
             
             st.warning(f"""
-            ⚠️ **EKONOMİK KARAR: RİSKİ GÖZDEN GEÇİRİN**
+            ⚠️ **KARAR: RİSKİ GÖZDEN GEÇİRİN**
             
             * **Analiz:** {analyze_years} yılda sadece {risk_count} hasar bekleniyorsa, ödenen birikimli primler hasar maliyetini aşıyor ({break_even_year} itibariyle).
-            * **Ancak:** Bu hesap sadece "matematiksel beklenti" üzerinedir. Eğer olası bir hasar (Örn: {f_hasar:,.0f} TL) işletmenizi **iflas ettirecek** büyüklükteyse, maliyetine bakılmaksızın sigorta yapılmalıdır. Sigorta kâr etmek için değil, batmamak için yapılır.
+            * **Not:** Eğer {f_hasar:,.0f} TL'lik bir hasar sizi iflas ettirecekse, maliyete bakılmaz.
             """)
